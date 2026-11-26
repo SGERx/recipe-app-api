@@ -2,6 +2,7 @@
 Serializers for recipe APIs
 """
 from rest_framework import serializers, viewsets
+from PIL import Image
 
 from core.models import (
     Recipe,
@@ -89,3 +90,21 @@ class RecipeDetailSerializer(RecipeSerializer):
         fields = RecipeSerializer.Meta.fields + ['description']
 
 
+class RecipeImageSerializer(serializers.ModelSerializer):
+    """Serializers for Recipe model"""
+
+    class Meta:
+        model = Recipe
+        fields = ['id', 'image']
+        read_only_fields = ['id']
+        extra_kwargs = {'image': {'required': True}}
+
+    def validate_image(self, image):
+        """Reject uploads that are not valid images."""
+        try:
+            with Image.open(image) as uploaded_image:
+                uploaded_image.verify()
+            image.seek(0)
+        except Exception as exc:
+            raise serializers.ValidationError('Upload a valid image.') from exc
+        return image
